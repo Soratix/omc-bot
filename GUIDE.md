@@ -71,11 +71,13 @@ la description de chaque grade est donnée ici pour information.
 
 **Changer de grille de grades** (administrateur) :
 
-1. Sur Discord, **renomme** les anciens rôles plutôt que d’en créer de nouveaux : le bot garde alors la configuration
-   et les membres gardent leur rôle. Crée les rôles qui manquent, **sous Natacha**, et range-les dans l’ordre ci-dessus.
-2. Pour chaque grade : `/config grade ajouter role:@Grade prefixe:[Xxx] direction:True|False`.
-3. Retire les anciens grades qui n’existent plus : `/config grade retirer role:@Ancien`.
-4. `/fiche resynchroniser` pour mettre à jour les pseudos « [Préfixe] Prénom Nom » de tout le monde.
+1. **Retirer** tous les grades actuels (`/config voir` en donne la liste) : `/config grade retirer role:@Ancien`, un par un.
+   Les pseudos et les rôles EMS / Direction restent en place jusqu’à l’étape 4.
+2. Sur Discord, **renomme** les anciens rôles quand un nouveau grade leur correspond, pour que les membres gardent leur rôle.
+   Crée les rôles qui manquent **sous Natacha**, et range-les dans l’ordre ci-dessus.
+3. **Ajouter** les nouveaux grades, du plus bas au plus haut :
+   `/config grade ajouter role:@Grade prefixe:[Xxx] direction:True|False`.
+4. `/fiche resynchroniser` pour mettre à jour les pseudos « [Préfixe] Prénom Nom » et les rôles EMS / Direction de tout le monde.
 5. `/setup` pour vérifier.
 
 ---
