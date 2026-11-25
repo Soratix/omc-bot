@@ -146,8 +146,8 @@ docker compose logs -f bot
 Réservé aux **administrateurs** du serveur (permission Administrateur) ; la commande est masquée pour les autres.
 `/setup` liste les étapes ci-dessous et coche celles qui sont faites.
 
-1. Déclarer les grades : `/config grade ajouter role:@Directeur prefixe:[Dir.] direction:True`, etc.
-   (`/config grade retirer` pour en enlever un).
+1. Déclarer les grades : `/config grade ajouter role:@Directeur des EMS prefixe:[Dir.] direction:True`, etc.
+   (`/config grade retirer` pour en enlever un ; grille et préfixes conseillés : GUIDE.md, « Les grades de l’hôpital »).
 2. Associer les rôles techniques : `/config role cle:Citoyen role:@Citoyen`, puis Non vérifié, Absent, Personnel (→ @EMS) et Direction (→ @Direction).
 3. Associer les salons : `/config salon cle:#vérification salon:#vérification`, puis #absences, logs, staff, dossiers (forum),
    gestion, #ouvrir-un-ticket, #logs-tickets et la **catégorie** des tickets.

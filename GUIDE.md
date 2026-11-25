@@ -15,9 +15,9 @@ Les niveaux d’accès sont calculés automatiquement à partir des rôles Disco
 | Niveau | Qui | Comment l’obtenir |
 |---|---|---|
 | **Membre** | Tout le monde | — |
-| **Personnel** | Membres ayant au moins un **grade** (Interne, Médecin…) | `/grade attribuer` |
+| **Personnel** | Membres ayant au moins un **grade** (Ambulancier, Médecin…) | `/grade attribuer` |
 | **Équipe d’un type de ticket** | Rôles d’accès du type (ex. @Direction) | `/tickets type-acces` |
-| **Direction** | Membres ayant un grade marqué « direction » (Directeur, Co-Directeur, DRH, RH) **ou** administrateurs | `/config grade ajouter … direction:True` |
+| **Direction** | Membres ayant un grade marqué « direction » (Directeur des EMS, Directeur adjoint) **ou** administrateurs | `/config grade ajouter … direction:True` |
 | **Administrateur** | Rôles avec la permission Discord **Administrateur** (ex. Fondateur, Gestion Discord) | Paramètres du serveur → Rôles |
 
 | Action | Membre | Personnel | Direction | Admin |
@@ -37,7 +37,7 @@ Les niveaux d’accès sont calculés automatiquement à partir des rôles Disco
 
 - **`/config` et `/setup`** : réservées aux administrateurs, et invisibles pour les autres membres.
 - **`/grade`** : on ne peut attribuer qu’un grade **inférieur à son propre rang**, ni modifier quelqu’un de rang égal ou
-  supérieur, ni changer son propre grade (sauf administrateurs). Un RH ne peut donc pas nommer un Directeur.
+  supérieur, ni changer son propre grade (sauf administrateurs). Un Directeur adjoint ne peut donc pas nommer un Directeur des EMS.
 - **Absences** : seuls l’auteur et la direction peuvent agir sur une fiche d’absence.
 - **Tickets** : un ticket n’est visible que par son auteur et par les rôles d’accès de son type.
   Une Réclamation / Plainte n’est visible que par la Direction.
@@ -49,6 +49,34 @@ Les niveaux d’accès sont calculés automatiquement à partir des rôles Disco
 
 > ⚠️ Donner la permission **Administrateur** à un rôle donne accès à `/config`, donc à toute la configuration du bot.
 > Ne la donne qu’à des personnes de confiance.
+
+---
+
+## 1 bis. Les grades de l’hôpital
+
+Du plus bas au plus haut (c’est l’ordre des rôles sur Discord qui compte : le plus haut l’emporte).
+
+| # | Grade | Rôle | Préfixe conseillé | Accès direction |
+|---|---|---|---|:-:|
+| 1 | **Ambulancier** | Apprentissage niveau 1 : les bases des interventions, de la radio et du transport des patients. | `[Amb.]` | |
+| 2 | **Paramédic** | Apprentissage niveau 2 : il approfondit les prises en charge sur le terrain et devient plus autonome. | `[Para]` | |
+| 3 | **Médecin** | Apprentissage niveau 3 : il assure les consultations générales et se forme en chirurgie ou en psychiatrie, encadré par un médecin senior. | `[Méd.]` | |
+| 4 | **Médecin senior** | Il a validé au moins une spécialité, l’exerce seul et peut y former les autres médecins. | `[MédS]` | |
+| 5 | **Chef d’équipe** | Il organise les gardes, répartit les équipages et coordonne les interventions. | `[Chef]` | |
+| 6 | **Directeur adjoint** | Il supervise le service et remplace le directeur en son absence. | `[DirA]` | ✅ |
+| 7 | **Directeur des EMS** | Il dirige l’établissement, fixe les règles internes et valide les promotions et nominations. | `[Dir.]` | ✅ |
+
+Un préfixe fait **6 caractères au maximum**. Le bot ne connaît que le rôle, le préfixe et l’accès direction :
+la description de chaque grade est donnée ici pour information.
+
+**Changer de grille de grades** (administrateur) :
+
+1. Sur Discord, **renomme** les anciens rôles plutôt que d’en créer de nouveaux : le bot garde alors la configuration
+   et les membres gardent leur rôle. Crée les rôles qui manquent, **sous Natacha**, et range-les dans l’ordre ci-dessus.
+2. Pour chaque grade : `/config grade ajouter role:@Grade prefixe:[Xxx] direction:True|False`.
+3. Retire les anciens grades qui n’existent plus : `/config grade retirer role:@Ancien`.
+4. `/fiche resynchroniser` pour mettre à jour les pseudos « [Préfixe] Prénom Nom » de tout le monde.
+5. `/setup` pour vérifier.
 
 ---
 
@@ -80,7 +108,7 @@ Les niveaux d’accès sont calculés automatiquement à partir des rôles Disco
 
 | Je veux… | Commande / action |
 |---|---|
-| **Embaucher** quelqu’un | Il doit avoir créé sa fiche, puis `/grade attribuer membre:@X grade:Interne motif:…` → rôle EMS, préfixe, dossier créés automatiquement |
+| **Embaucher** quelqu’un | Il doit avoir créé sa fiche, puis `/grade attribuer membre:@X grade:Ambulancier motif:…` → rôle EMS, préfixe, dossier créés automatiquement |
 | **Promouvoir / rétrograder** | `/grade attribuer membre:@X grade:Médecin motif:…` (remplace l’ancien grade) |
 | **Départ** d’un employé | `/grade retirer membre:@X motif:…` → EMS retiré, dossier archivé |
 | **Avertissement / sanction** | `#gestion-secrétaire` → bouton **Avertissement** ou **Sanction** → ID Discord du membre + raison |
