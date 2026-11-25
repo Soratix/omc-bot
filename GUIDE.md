@@ -17,7 +17,7 @@ Les niveaux d’accès sont calculés automatiquement à partir des rôles Disco
 | **Membre** | Tout le monde | — |
 | **Personnel** | Membres ayant au moins un **grade** (Ambulancier, Médecin…) | `/grade attribuer` |
 | **Équipe d’un type de ticket** | Rôles d’accès du type (ex. @Direction) | `/tickets type-acces` |
-| **Direction** | Membres ayant un grade marqué « direction » (Directeur des EMS, Directeur adjoint) **ou** administrateurs | `/config grade ajouter … direction:True` |
+| **Direction** | Membres ayant un grade marqué « direction » (Chef d’équipe, Directeur adjoint, Directeur des EMS) **ou** administrateurs | `/config grade ajouter … direction:True` |
 | **Administrateur** | Rôles avec la permission Discord **Administrateur** (ex. Fondateur, Gestion Discord) | Paramètres du serveur → Rôles |
 
 | Action | Membre | Personnel | Direction | Admin |
@@ -62,7 +62,7 @@ Du plus bas au plus haut (c’est l’ordre des rôles sur Discord qui compte : 
 | 2 | **Paramédic** | Apprentissage niveau 2 : il approfondit les prises en charge sur le terrain et devient plus autonome. | `[Para]` | |
 | 3 | **Médecin** | Apprentissage niveau 3 : il assure les consultations générales et se forme en chirurgie ou en psychiatrie, encadré par un médecin senior. | `[Méd.]` | |
 | 4 | **Médecin senior** | Il a validé au moins une spécialité, l’exerce seul et peut y former les autres médecins. | `[MédS]` | |
-| 5 | **Chef d’équipe** | Il organise les gardes, répartit les équipages et coordonne les interventions. | `[Chef]` | |
+| 5 | **Chef d’équipe** | Il organise les gardes, répartit les équipages et coordonne les interventions. | `[Chef]` | ✅ |
 | 6 | **Directeur adjoint** | Il supervise le service et remplace le directeur en son absence. | `[DirA]` | ✅ |
 | 7 | **Directeur des EMS** | Il dirige l’établissement, fixe les règles internes et valide les promotions et nominations. | `[Dir.]` | ✅ |
 
