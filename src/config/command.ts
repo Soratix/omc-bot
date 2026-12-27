@@ -3,6 +3,7 @@
  * La commande est aussi masquée dans Discord pour les autres membres.
  *   /config grade ajouter : déclarer un rôle comme grade (préfixe du pseudo, accès direction)
  *   /config grade retirer : ne plus traiter un rôle comme grade
+ *   /config service       : déclarer ou retirer un service externe (LSPD, PBPD…), attribuable avec /service
  *   /config role          : associer un rôle technique (Citoyen, Non vérifié, Absent)
  *   /config salon         : associer un salon à une fonction (#vérification, #absences, logs, staff)
  *   /config voir          : afficher la configuration et les problèmes détectés
@@ -17,6 +18,7 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
   type Guild,
+  type Role,
   type MessageCreateOptions,
 } from 'discord.js';
 import { absencesPanel } from '../absences/panel.js';
@@ -31,6 +33,8 @@ import { verificationPanel } from '../verification/panel.js';
 import { MAX_PREFIX_LENGTH, allGrades, gradeRoleIds, removeGrade, upsertGrade } from './grades.js';
 import { AUTO_TRIGGERS, CHANNEL_KEYS, CHANNEL_KINDS, ROLE_KEYS, autoRoleSettingKey, channelSettingKey, roleSettingKey } from './keys.js';
 import { autoRoleIds, channelId, deleteSetting, roleId, setSetting } from './settings.js';
+import { guildServices, isServiceRole } from './services.js';
+import { addService, delService } from '../services/config.js';
 
 type PanelPayload = Pick<MessageCreateOptions, 'embeds' | 'components'>;
 const PANELS: Record<string, { label: string; channelKey: string; build: (guild: Guild) => PanelPayload | Promise<PanelPayload> }> = {
@@ -100,6 +104,23 @@ export const configCommand: Command = {
             .addRoleOption((o) => o.setName('role').setDescription('Rôle').setRequired(true)),
         ),
     )
+    .addSubcommandGroup((g) =>
+      g
+        .setName('service')
+        .setDescription('Services externes (LSPD, PBPD…) attribuables avec /service')
+        .addSubcommand((s) =>
+          s
+            .setName('ajouter')
+            .setDescription('Déclarer un rôle comme service externe et créer son salon privé')
+            .addRoleOption((o) => o.setName('role').setDescription('Rôle du service (ex. LSPD)').setRequired(true)),
+        )
+        .addSubcommand((s) =>
+          s
+            .setName('retirer')
+            .setDescription('Ne plus traiter ce rôle comme un service externe')
+            .addRoleOption((o) => o.setName('role').setDescription('Rôle du service').setRequired(true)),
+        ),
+    )
     .addSubcommand((s) =>
       s
         .setName('role')
@@ -115,7 +136,7 @@ export const configCommand: Command = {
         .addChannelOption((o) =>
           o
             .setName('salon')
-            .setDescription('Salon textuel (forum pour les dossiers, catégorie pour les tickets)')
+            .setDescription('Salon textuel (forum pour les dossiers, catégorie pour tickets et services)')
             .setRequired(true)
             .addChannelTypes(ChannelType.GuildText, ChannelType.GuildForum, ChannelType.GuildCategory),
         ),
@@ -144,6 +165,7 @@ export const configCommand: Command = {
     const sub = interaction.options.getSubcommand();
     if (group === 'grade') return sub === 'ajouter' ? addGrade(interaction) : delGrade(interaction);
     if (group === 'auto') return sub === 'ajouter' ? addAutoRole(interaction) : delAutoRole(interaction);
+    if (group === 'service') return sub === 'ajouter' ? addService(interaction) : delService(interaction);
     if (sub === 'role') return setRole(interaction);
     if (sub === 'salon') return setChannel(interaction);
     if (sub === 'voir') return show(interaction);
@@ -171,6 +193,7 @@ async function addGrade(interaction: ChatInputCommandInteraction<'cached'>) {
     await interaction.reply({ content: `❌ Le préfixe doit faire entre 1 et ${MAX_PREFIX_LENGTH} caractères.`, flags: MessageFlags.Ephemeral });
     return;
   }
+  if (await refuseService(interaction, role)) return;
   await upsertGrade(role.id, prefix, direction);
   await interaction.reply({
     content:
@@ -208,6 +231,7 @@ async function addAutoRole(interaction: ChatInputCommandInteraction<'cached'>) {
     await interaction.reply({ content: '❌ Ce rôle ne peut pas être automatique (rôle d’intégration, @everyone ou grade).', flags: MessageFlags.Ephemeral });
     return;
   }
+  if (await refuseService(interaction, role)) return;
   await setSetting(autoRoleSettingKey(trigger, role.id), '1', interaction.user.id);
   await interaction.reply({
     content:
@@ -237,6 +261,17 @@ async function delAutoRole(interaction: ChatInputCommandInteraction<'cached'>) {
   if (removed) await sendLog(interaction.guild, { title: '⚙️ Rôle automatique retiré', description: `${role}`, color: LogColor.neutral, actor: interaction.user });
 }
 
+/** Un rôle de service ne peut pas être aussi un grade, un rôle technique ou automatique. Répond et renvoie true en cas de refus. */
+async function refuseService(interaction: ChatInputCommandInteraction<'cached'>, role: Role): Promise<boolean> {
+  if (!isServiceRole(role.id)) return false;
+  await interaction.reply({
+    content: `❌ ${role} est utilisé par un service externe : retire d’abord le service avec \`/config service retirer\`.`,
+    flags: MessageFlags.Ephemeral,
+    allowedMentions: { parse: [] },
+  });
+  return true;
+}
+
 async function setRole(interaction: ChatInputCommandInteraction<'cached'>) {
   const key = interaction.options.getString('cle', true);
   const role = interaction.options.getRole('role', true);
@@ -252,6 +287,7 @@ async function setRole(interaction: ChatInputCommandInteraction<'cached'>) {
     });
     return;
   }
+  if (await refuseService(interaction, role)) return;
   await setSetting(roleSettingKey(key), role.id, interaction.user.id);
   await interaction.reply({
     content: `✅ ${ROLE_KEYS[key]} → ${role}${roleAboveBotWarning(interaction.guild, role.id, 'attribuer ce rôle')}`,
@@ -330,6 +366,14 @@ async function show(interaction: ChatInputCommandInteraction<'cached'>) {
             .map(([t, label]) => `**${label}** : ${autoRoleIds(t).map((id) => (guild.roles.cache.has(id) ? `<@&${id}>` : `⚠️ ${id} (supprimé)`)).join(', ') || '—'}`)
             .join('\n'),
       },
+      {
+        name: 'Services externes',
+        value: (
+          guildServices(guild)
+            .map((s) => `${s.role} · salon : <#${s.channelId}>`)
+            .join('\n') || '— aucun (`/config service ajouter`)'
+        ).slice(0, 1024),
+      },
       { name: 'Salons', value: channels },
       { name: problems.length ? 'Problèmes détectés' : 'Vérifications', value: problems.length ? problems.join('\n').slice(0, 1024) : '✅ Aucun problème détecté.' },
     );
@@ -362,6 +406,11 @@ export function diagnose(guild: Guild): string[] {
       if (!role) out.push(`❌ Rôle automatique ${id} supprimé : \`/config auto retirer\`.`);
       else if (role.comparePositionTo(me.roles.highest) >= 0) out.push(`❌ Le rôle automatique ${role} est au-dessus du rôle du bot.`);
     }
+  }
+  // Un service dont le rôle a été supprimé du serveur est ignoré : il n'est plus proposé nulle part.
+  for (const s of guildServices(guild)) {
+    if (s.role.comparePositionTo(me.roles.highest) >= 0) out.push(`❌ Le rôle de service ${s.role} est au-dessus du rôle du bot.`);
+    if (!guild.channels.cache.has(s.channelId)) out.push(`❌ Service ${s.role} : salon supprimé, relance \`/config service ajouter\` pour le recréer.`);
   }
   for (const [k, label] of Object.entries(CHANNEL_KEYS)) {
     const id = channelId(k);

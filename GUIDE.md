@@ -113,6 +113,9 @@ la description de chaque grade est donnée ici pour information.
 | **Embaucher** quelqu’un | Il doit avoir créé sa fiche, puis `/grade attribuer membre:@X grade:Ambulancier motif:…` → rôle EMS, préfixe, dossier créés automatiquement |
 | **Promouvoir / rétrograder** | `/grade attribuer membre:@X grade:Médecin motif:…` (remplace l’ancien grade) |
 | **Départ** d’un employé | `/grade retirer membre:@X motif:…` → EMS retiré, dossier archivé |
+| Mettre quelqu’un en **LSPD, PBPD…** | `/service attribuer membre:@X service:LSPD motif:…` (`/service retirer` pour l’enlever) → rôle et accès au salon du service, sans toucher au grade EMS ni au dossier |
+| **Nommer un directeur** de service | `/service attribuer membre:@X service:LSPD directeur:True` (marche aussi s’il est déjà dans le service). Il gère ensuite lui-même les membres de **son** service avec `/service attribuer`, `retirer` et `membres` |
+| Retirer un directeur de service | `/service attribuer … directeur:False` (il reste dans le service) ou `/service retirer` (il quitte le service) |
 | **Avertissement / sanction** | `#gestion-secrétaire` → bouton **Avertissement** ou **Sanction** → ID Discord du membre + raison |
 | Ajouter une **note** au dossier | `/dossier note membre:@X texte:…` |
 | Consulter un **dossier** | `/dossier voir membre:@X` ou le forum des dossiers |
@@ -159,6 +162,8 @@ Lance **`/setup`** : il liste les étapes, coche ce qui est prêt et donne la co
 | Ajouter un **grade** | Créer le rôle **sous Natacha**, puis `/config grade ajouter role:@X prefixe:[Xxx] direction:False` puis `/fiche resynchroniser` |
 | Changer un préfixe / l’accès direction | `/config grade ajouter` sur le même rôle (remplace) |
 | Supprimer un grade | `/config grade retirer role:@X` |
+| Déclarer un **service externe** (LSPD, PBPD…) | Créer le rôle **sous celui du bot**, puis `/config service ajouter role:@LSPD` → le bot **crée le salon privé** du service (visible par le service et la Direction). La première fois, choisir la catégorie : `/config salon cle:Catégorie des salons de service salon:…` |
+| Supprimer un service | `/config service retirer role:@LSPD` (le rôle et le salon restent sur Discord) |
 | Rôle donné automatiquement | `/config auto ajouter declencheur:Arrivée / Personnel (EMS) / Direction role:@X` |
 | Changer un salon | `/config salon cle:… salon:#…` |
 | Republier / mettre à jour un message fixe | `/config publier panneau:Vérification / Absences / Gestion / Tickets` |

@@ -4,6 +4,7 @@
 import { EmbedBuilder, InteractionContextType, MessageFlags, SlashCommandBuilder } from 'discord.js';
 import type { Command } from '../core/types.js';
 import { highestGrade, isAdmin, isDirection, isStaff } from '../lib/members.js';
+import { canManageService, guildServices } from './services.js';
 import { channelId } from './settings.js';
 
 const ch = (key: string, fallback: string) => {
@@ -50,11 +51,24 @@ export const aideCommand: Command = {
       });
     }
 
+    const ownServices = direction ? [] : guildServices(interaction.guild).filter((s) => canManageService(m, s));
+    if (ownServices.length) {
+      embed.addFields({
+        name: '🚓 Directeur de service',
+        value: [
+          `Tu gères : ${ownServices.map((s) => s.role).join(', ')}.`,
+          '• `/service attribuer` / `retirer` : faire entrer ou sortir un membre.',
+          '• `/service membres` : voir qui en fait partie.',
+        ].join('\n').slice(0, 1024),
+      });
+    }
+
     if (direction) {
       embed.addFields({
         name: '👑 Direction',
         value: [
           '• `/grade attribuer` / `retirer` : embauche, promotion, rétrogradation, départ (grades inférieurs au tien uniquement).',
+          '• `/service attribuer` / `retirer` / `membres` : services externes (LSPD, PBPD…) ; option `directeur` pour nommer un directeur de service.',
           '• `/fiche voir` / `modifier` / `resynchroniser` : noms RP et pseudos.',
           '• `/dossier voir` / `note` / `synchroniser` : dossiers du personnel.',
           `• **Avertissement** / **Sanction** dans ${ch('gestion', '#gestion-secrétaire')}.`,
@@ -70,7 +84,7 @@ export const aideCommand: Command = {
         name: '🛠️ Administrateurs',
         value: [
           '• `/setup` : liste de contrôle de la configuration.',
-          '• `/config` : grades, rôles, rôles automatiques, salons, messages fixes, `/config voir`.',
+          '• `/config` : grades, services externes, rôles, rôles automatiques, salons, messages fixes, `/config voir`.',
         ].join('\n'),
       });
     }

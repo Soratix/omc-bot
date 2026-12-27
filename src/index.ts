@@ -6,6 +6,7 @@ import type { Cron } from 'croner';
 import { startAbsenceScheduler } from './absences/scheduler.js';
 import { loadGrades } from './config/grades.js';
 import { loadSettings } from './config/settings.js';
+import { pruneServiceDirectors } from './config/services.js';
 import { commands, handleInteraction } from './core/interactions.js';
 import { closeDatabase, initDatabase } from './db/index.js';
 import { env } from './env.js';
@@ -50,6 +51,8 @@ client.once(Events.ClientReady, async (c) => {
   logger.info(`${commands.length} commandes slash enregistrées sur « ${guild.name} ».`);
   // Met tous les membres en cache pour suivre de façon fiable les changements de rôles.
   await guild.members.fetch();
+  // Rattrape les départs et retraits de rôle survenus pendant l’arrêt du bot.
+  await pruneServiceDirectors(guild);
   jobs = startAbsenceScheduler(c);
 });
 

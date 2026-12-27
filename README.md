@@ -62,7 +62,7 @@ Un seul bot pour tout : vérification et nom RP, absences du personnel, dossiers
 Facultatif : **Mentionner @everyone** si tu veux que `/embed … mention:@everyone` notifie vraiment tout le monde
 (sans elle, la mention s’affiche mais ne notifie pas ; les mentions de rôles « mentionnables » fonctionnent sans).
 
-| Gérer les salons | Créer et supprimer les salons de tickets |
+| Gérer les salons | Créer et supprimer les salons de tickets, créer les salons de service |
 | Joindre des fichiers | Envoyer le transcript HTML des tickets |
 
 ---
@@ -82,6 +82,11 @@ dans *Paramètres du serveur → Rôles*, sinon il ne pourra ni les attribuer, n
   **Rôles automatiques supplémentaires** (`/config auto ajouter declencheur: role:`) : donnés à l’arrivée sur le
   serveur, avec le rôle EMS, ou avec un grade direction (et retirés en même temps qu’EMS / Direction).
   Le rôle *Direction* est ajouté automatiquement à tout membre qui a un grade marqué « direction », et retiré sinon.
+- **Services externes** (`/config service ajouter role:`) : par exemple LSPD ou PBPD. Un service = un rôle et un salon
+  privé que le bot **crée** (visible par le service et la Direction) dans la catégorie réglée avec `/config salon`. « Directeur » est un statut enregistré par le bot, pas un
+  rôle : la direction le donne avec `/service attribuer … directeur:True`, et le directeur gère les membres de son service.
+  Le statut est perdu si le membre perd le rôle ou quitte le serveur. Ce ne sont pas des grades : ni préfixe, ni rôle EMS, ni
+  dossier. Les rôles avec Administrateur ou Gérer le serveur / les rôles / les salons sont refusés.
 
 > Le bot ne peut **jamais** renommer le propriétaire du serveur (limite Discord) ni un membre dont le rôle
 > le plus haut est au-dessus du sien. Dans ces cas, il affiche un message clair et l’écrit dans les logs.
@@ -228,7 +233,7 @@ Réservé aux **administrateurs** du serveur (permission Administrateur) ; la co
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/config grade ajouter` · `grade retirer` · `auto ajouter` · `auto retirer` · `role` · `salon` · `voir` · `publier` | Administrateurs | Configuration (voir §4) |
+| `/config grade ajouter` · `grade retirer` · `auto ajouter` · `auto retirer` · `service ajouter` · `service retirer` · `role` · `salon` · `voir` · `publier` | Administrateurs | Configuration (voir §4) |
 | `/setup` | Administrateurs | Liste de contrôle de la configuration |
 | `/aide` | Tout le monde | Commandes disponibles selon ses droits |
 | `/embed envoyer salon? couleur? image? mention?` | Direction | Publie un embed ; titre, contenu (Markdown, retours à la ligne) et pied de page se saisissent dans un formulaire |
@@ -238,6 +243,7 @@ Réservé aux **administrateurs** du serveur (permission Administrateur) ; la co
 | `/fiche resynchroniser` | Direction | Réapplique « [Grade] Prénom Nom » (membres avec fiche) et le rôle EMS (tous les membres) |
 | `/grade attribuer membre: grade: motif?` | Direction | Donne un grade (remplace l’ancien). Préfixe, rôle EMS et dossier suivent ; l’auteur et le motif sont inscrits au dossier |
 | `/grade retirer membre: motif?` | Direction | Retire tous les grades (départ) : EMS retiré, dossier archivé |
+| `/service attribuer membre: service: directeur? motif?` · `retirer` · `membres service:` · `liste` | Direction, directeurs du service | Gère les membres d’un service externe (option `directeur` : direction uniquement) ; l’auteur et le motif sont dans les logs |
 | `/dossier voir membre:` | Direction | Résumé du dossier et derniers événements |
 | `/dossier note membre: texte:` | Direction | Ajoute une note au dossier |
 | `/dossier synchroniser` | Direction | Crée / rouvre / archive les dossiers selon le rôle EMS de chaque membre |
@@ -351,6 +357,7 @@ src/
   annonces/           /embed (messages embed personnalisés)
   dossiers/           dossiers du personnel (forum), avertissements/sanctions, /dossier
   grades/             /grade attribuer | retirer
+  services/           /service (services externes) et /config service
   tickets/            tickets : types, ouverture, prise en charge, fermeture, transcript HTML, /tickets
   absences/           déclaration, fiches, tâche quotidienne, /absences
 ```

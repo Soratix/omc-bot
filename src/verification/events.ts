@@ -5,6 +5,7 @@
 import type { Guild, GuildMember, PartialGuildMember } from 'discord.js';
 import { gradeRoleIds, hasDirectionGrade } from '../config/grades.js';
 import { env } from '../env.js';
+import { guildServices, pruneServiceDirectors } from '../config/services.js';
 import { autoRoleIds, roleId } from '../config/settings.js';
 import { addDossierEvent, archiveOnLeave, reconcileDossier } from '../dossiers/service.js';
 import { peekGradeContext, reasonSuffix } from '../grades/context.js';
@@ -31,6 +32,7 @@ export async function onMemberJoin(member: GuildMember): Promise<void> {
 
 export async function onMemberLeave(member: GuildMember | PartialGuildMember): Promise<void> {
   if (member.guild.id !== env.GUILD_ID || member.user?.bot) return;
+  await pruneServiceDirectors(member.guild, member.id);
   if (await archiveOnLeave(member.guild, member.id)) {
     await sendLog(member.guild, { title: '🗄️ Dossier archivé (départ du serveur)', color: LogColor.neutral, target: member.user ?? undefined });
   }
@@ -39,7 +41,13 @@ export async function onMemberLeave(member: GuildMember | PartialGuildMember): P
 export async function onMemberUpdate(oldMember: GuildMember | PartialGuildMember, newMember: GuildMember): Promise<void> {
   if (newMember.guild.id !== env.GUILD_ID || newMember.user.bot) return;
 
-  // On ne réagit qu'aux ajouts/retraits de rôles de grade ou du rôle du personnel (EMS).
+  // Rôle d'un service externe perdu : le membre n'en est plus directeur.
+  const leftService = guildServices(newMember.guild).some(
+    ({ role }) => (oldMember.partial || oldMember.roles.cache.has(role.id)) && !newMember.roles.cache.has(role.id),
+  );
+  if (leftService) await pruneServiceDirectors(newMember.guild, newMember.id);
+
+  // Pour la suite, on ne réagit qu'aux ajouts/retraits de rôles de grade ou du rôle du personnel (EMS).
   const personnelId = roleId('personnel');
   const watched = personnelId ? [...gradeRoleIds(), personnelId] : gradeRoleIds();
   const changed = oldMember.partial
