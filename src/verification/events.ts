@@ -42,14 +42,13 @@ export async function onMemberUpdate(oldMember: GuildMember | PartialGuildMember
   if (newMember.guild.id !== env.GUILD_ID || newMember.user.bot) return;
 
   // Rôle d'un service externe perdu : le membre n'en est plus directeur.
-  const leftService = guildServices(newMember.guild).some(
-    ({ role }) => (oldMember.partial || oldMember.roles.cache.has(role.id)) && !newMember.roles.cache.has(role.id),
-  );
+  const serviceIds = guildServices(newMember.guild).map((s) => s.role.id);
+  const leftService = serviceIds.some((id) => (oldMember.partial || oldMember.roles.cache.has(id)) && !newMember.roles.cache.has(id));
   if (leftService) await pruneServiceDirectors(newMember.guild, newMember.id);
 
-  // Pour la suite, on ne réagit qu'aux ajouts/retraits de rôles de grade ou du rôle du personnel (EMS).
+  // Pour la suite, on ne réagit qu'aux ajouts/retraits de rôles de grade, de service (tag du pseudo) ou du rôle du personnel (EMS).
   const personnelId = roleId('personnel');
-  const watched = personnelId ? [...gradeRoleIds(), personnelId] : gradeRoleIds();
+  const watched = [...gradeRoleIds(), ...serviceIds, ...(personnelId ? [personnelId] : [])];
   const changed = oldMember.partial
     ? true
     : watched.some((id) => oldMember.roles.cache.has(id) !== newMember.roles.cache.has(id));
@@ -87,10 +86,10 @@ export async function onMemberUpdate(oldMember: GuildMember | PartialGuildMember
     });
   }
 
-  const result = await syncNickname(newMember, 'Changement de grade');
+  const result = await syncNickname(newMember, 'Changement de grade ou de service');
   if (!result.changed) return;
   await sendLog(newMember.guild, {
-    title: result.error ? '⚠️ Préfixe non mis à jour' : '🏷️ Préfixe de grade mis à jour',
+    title: result.error ? '⚠️ Préfixe non mis à jour' : '🏷️ Préfixe du pseudo mis à jour',
     description: result.error ? `Pseudo attendu : **${result.nick}**\n${result.error}` : `Nouveau pseudo : **${result.nick}**`,
     color: result.error ? LogColor.warning : LogColor.info,
     // Le propriétaire du serveur ne peut jamais être renommé : inutile d'alerter.

@@ -50,6 +50,8 @@ export const autoRoleSettingKey = (trigger: string, roleId: string) => `auto_${t
 /** Services externes (/config service) : une entrée par service, voir config/services.ts. */
 export const SERVICE_PREFIX = 'service_';
 export const serviceSettingKey = (roleId: string) => `${SERVICE_PREFIX}${roleId}`;
+/** Tag du pseudo choisi pour un service (sans crochets). */
+export const serviceTagKey = (roleId: string) => `servicetag_${roleId}`;
 /** Directeurs de service : une entrée par (service, membre). */
 export const SERVICE_DIRECTOR_PREFIX = 'servicedir_';
 export const serviceDirectorKey = (roleId: string, userId: string) => `${SERVICE_DIRECTOR_PREFIX}${roleId}_${userId}`;

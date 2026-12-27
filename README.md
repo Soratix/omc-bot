@@ -82,11 +82,14 @@ dans *Paramètres du serveur → Rôles*, sinon il ne pourra ni les attribuer, n
   **Rôles automatiques supplémentaires** (`/config auto ajouter declencheur: role:`) : donnés à l’arrivée sur le
   serveur, avec le rôle EMS, ou avec un grade direction (et retirés en même temps qu’EMS / Direction).
   Le rôle *Direction* est ajouté automatiquement à tout membre qui a un grade marqué « direction », et retiré sinon.
-- **Services externes** (`/config service ajouter role:`) : par exemple LSPD ou PBPD. Un service = un rôle et un salon
-  privé que le bot **crée** (visible par le service et la Direction) dans la catégorie réglée avec `/config salon`. « Directeur » est un statut enregistré par le bot, pas un
-  rôle : la direction le donne avec `/service attribuer … directeur:True`, et le directeur gère les membres de son service.
-  Le statut est perdu si le membre perd le rôle ou quitte le serveur. Ce ne sont pas des grades : ni préfixe, ni rôle EMS, ni
-  dossier. Les rôles avec Administrateur ou Gérer le serveur / les rôles / les salons sont refusés.
+- **Services externes** (`/config service ajouter role: tag?`) : par exemple LSPD ou PBPD. Un service = un rôle et un salon
+  privé que le bot **crée** (visible par le service et la Direction) dans la catégorie réglée avec `/config salon`.
+  « Directeur » est un statut enregistré par le bot, pas un rôle : la direction le donne avec
+  `/service attribuer … directeur:True`, et le directeur gère les membres de son service.
+  Le statut est perdu si le membre perd le rôle ou quitte le serveur.
+  Le pseudo devient « [LSPD] Prénom Nom » : tag choisi à la création (4 lettres ou chiffres maximum), sinon tiré du
+  nom du rôle ; relancer la commande avec `tag:` le change. Un grade EMS garde la priorité ; avec plusieurs services, c’est le rôle le plus haut qui compte. Ni rôle EMS, ni dossier.
+  Les rôles avec Administrateur ou Gérer le serveur / les rôles / les salons sont refusés.
 
 > Le bot ne peut **jamais** renommer le propriétaire du serveur (limite Discord) ni un membre dont le rôle
 > le plus haut est au-dessus du sien. Dans ces cas, il affiche un message clair et l’écrit dans les logs.

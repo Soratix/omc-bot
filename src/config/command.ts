@@ -28,12 +28,13 @@ import { ticketsPanel } from '../tickets/panel.js';
 import type { Command } from '../core/types.js';
 import { missingBotPerms } from '../lib/channels.js';
 import { isAdmin } from '../lib/members.js';
+import { MAX_SERVICE_TAG_LENGTH } from '../lib/names.js';
 import { LogColor, sendLog } from '../logs/index.js';
 import { verificationPanel } from '../verification/panel.js';
 import { MAX_PREFIX_LENGTH, allGrades, gradeRoleIds, removeGrade, upsertGrade } from './grades.js';
 import { AUTO_TRIGGERS, CHANNEL_KEYS, CHANNEL_KINDS, ROLE_KEYS, autoRoleSettingKey, channelSettingKey, roleSettingKey } from './keys.js';
 import { autoRoleIds, channelId, deleteSetting, roleId, setSetting } from './settings.js';
-import { guildServices, isServiceRole } from './services.js';
+import { guildServices, isServiceRole, serviceTag } from './services.js';
 import { addService, delService } from '../services/config.js';
 
 type PanelPayload = Pick<MessageCreateOptions, 'embeds' | 'components'>;
@@ -111,8 +112,14 @@ export const configCommand: Command = {
         .addSubcommand((s) =>
           s
             .setName('ajouter')
-            .setDescription('Déclarer un rôle comme service externe et créer son salon privé')
-            .addRoleOption((o) => o.setName('role').setDescription('Rôle du service (ex. LSPD)').setRequired(true)),
+            .setDescription('Déclarer un rôle comme service externe et créer son salon privé (ou changer son tag)')
+            .addRoleOption((o) => o.setName('role').setDescription('Rôle du service (ex. LSPD)').setRequired(true))
+            .addStringOption((o) =>
+              o
+                .setName('tag')
+                .setDescription(`Tag du pseudo, ${MAX_SERVICE_TAG_LENGTH} caractères max, sans crochets (défaut : début du nom du rôle)`)
+                .setMaxLength(MAX_SERVICE_TAG_LENGTH),
+            ),
         )
         .addSubcommand((s) =>
           s
@@ -370,7 +377,7 @@ async function show(interaction: ChatInputCommandInteraction<'cached'>) {
         name: 'Services externes',
         value: (
           guildServices(guild)
-            .map((s) => `${s.role} · salon : <#${s.channelId}>`)
+            .map((s) => `${s.role} → **${serviceTag(s.role) ?? 'sans tag'}** · salon : <#${s.channelId}>`)
             .join('\n') || '— aucun (`/config service ajouter`)'
         ).slice(0, 1024),
       },

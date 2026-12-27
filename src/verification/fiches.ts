@@ -1,8 +1,9 @@
 /**
- * Accès aux fiches RP et synchronisation du pseudo « [Grade] Prénom Nom ».
+ * Accès aux fiches RP et synchronisation du pseudo « [Grade] Prénom Nom » ou « [Service] Prénom Nom ».
  */
 import { eq } from 'drizzle-orm';
 import type { GuildMember } from 'discord.js';
+import { memberServiceTag } from '../config/services.js';
 import { db } from '../db/index.js';
 import { fiches, type Fiche } from '../db/schema.js';
 import { highestGrade, safeSetNickname, type OpError } from '../lib/members.js';
@@ -20,9 +21,9 @@ export async function saveFiche(userId: string, prenom: string, nom: string, by:
     .onConflictDoUpdate({ target: fiches.userId, set: { prenom, nom, updatedBy: by, updatedAt: new Date() } });
 }
 
-/** Pseudo attendu pour ce membre d'après sa fiche et son grade le plus haut. */
+/** Pseudo attendu pour ce membre d'après sa fiche et son grade le plus haut ou, sans grade EMS, son service externe. */
 export function expectedNickname(member: GuildMember, fiche: Fiche): string {
-  return buildNickname(highestGrade(member)?.prefix ?? null, fiche.prenom, fiche.nom);
+  return buildNickname(highestGrade(member)?.prefix ?? memberServiceTag(member), fiche.prenom, fiche.nom);
 }
 
 /** Nom RP lisible (« Prénom Nom ») ou, à défaut, le nom affiché Discord. */

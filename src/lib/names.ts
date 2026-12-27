@@ -59,6 +59,17 @@ export function validateRpName(
   return { ok: true, prenom: prenom.value, nom: nom.value, full };
 }
 
+/** Longueur maximale du tag d'un service, sans les crochets (« [LSPD] » = 6 caractères, comme un préfixe de grade). */
+export const MAX_SERVICE_TAG_LENGTH = 4;
+
+/** Tag valide : 1 à 4 lettres ou chiffres. */
+export const isValidServiceTag = (tag: string) => tag.length <= MAX_SERVICE_TAG_LENGTH && /^[\p{L}\p{N}]+$/u.test(tag);
+
+/** Tag par défaut d'un service, tiré du nom de son rôle : « 🚓 LSPD » → « LSPD ». */
+export function defaultServiceTag(roleName: string): string {
+  return roleName.replace(/[^\p{L}\p{N}]/gu, '').slice(0, MAX_SERVICE_TAG_LENGTH);
+}
+
 /** Construit le pseudo final : « [Préfixe] Prénom Nom » ou « Prénom Nom ». */
 export function buildNickname(prefix: string | null, prenom: string, nom: string): string {
   const base = `${prenom} ${nom}`;

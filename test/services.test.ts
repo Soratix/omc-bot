@@ -9,15 +9,18 @@ process.env.DATABASE_URL ??= 'postgres://test:test@127.0.0.1:1/test';
 const { db } = await import('../src/db/index.ts');
 const { allSettings } = await import('../src/config/settings.ts');
 const { pruneServiceDirectors } = await import('../src/config/services.ts');
-const { channelSettingKey, roleSettingKey, serviceDirectorKey, serviceSettingKey } = await import('../src/config/keys.ts');
+const { channelSettingKey, roleSettingKey, serviceDirectorKey, serviceSettingKey, serviceTagKey } = await import('../src/config/keys.ts');
 const { serviceCommand } = await import('../src/services/command.ts');
 const { addService, delService } = await import('../src/services/config.ts');
+const { expectedNickname } = await import('../src/verification/fiches.ts');
+const { defaultServiceTag } = await import('../src/lib/names.ts');
 const { commands } = await import('../src/core/interactions.ts');
 
 // Écriture des paramètres simulée : seul le cache mémoire est utilisé.
 Object.assign(db, {
   insert: () => ({ values: () => ({ onConflictDoUpdate: async () => {} }) }),
   delete: () => ({ where: async () => {} }),
+  select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }), // aucune fiche RP
 });
 const settings = allSettings() as Map<string, string>;
 
@@ -176,7 +179,7 @@ test('directeur qui perd le rôle ou quitte le serveur : statut effacé', async 
 type Created = { parent?: string; permissionOverwrites: { id: string; allow?: bigint[]; deny?: bigint[] }[] };
 
 /** Lance /config service ajouter ou retirer. */
-async function config(fn: typeof addService, r: FakeRole, opts: { fail?: boolean; channelDeleted?: boolean; noCategory?: boolean } = {}) {
+async function config(fn: typeof addService, r: FakeRole, opts: { fail?: boolean; channelDeleted?: boolean; noCategory?: boolean; tag?: string } = {}) {
   const guild = setup();
   settings.set(serviceDirectorKey(LSPD.id, '2'), '1');
   if (opts.channelDeleted) guild.channels.cache.delete('100');
@@ -193,12 +196,12 @@ async function config(fn: typeof addService, r: FakeRole, opts: { fail?: boolean
     guild,
     client: { user: { id: 'bot' } },
     user: { tag: 'auteur', id: '1' },
-    options: { getRole: () => r },
+    options: { getRole: () => r, getString: () => opts.tag ?? null },
     reply: say,
     editReply: say,
     deferReply: async () => {},
   } as never);
-  return { created, reply: replies.join('\n'), saved: settings.get(serviceSettingKey(r.id)) };
+  return { created, reply: replies.join('\n'), saved: settings.get(serviceSettingKey(r.id)), tag: settings.get(serviceTagKey(r.id)) };
 }
 
 test('/config service ajouter : crée le salon réservé au service et à la direction', async () => {
@@ -215,6 +218,17 @@ test('/config service ajouter : ne recrée le salon que s’il a été supprimé
   assert.equal((await config(addService, LSPD)).created.length, 0);
   const again = await config(addService, LSPD, { channelDeleted: true });
   assert.deepEqual([again.created.length, again.saved], [1, '200']);
+});
+
+test('/config service ajouter : option tag, à la création puis en modification', async () => {
+  const cree = await config(addService, role('40', 'Sheriff', 5), { tag: 'BCSO' });
+  assert.deepEqual([cree.created.length, cree.tag], [1, 'BCSO']);
+  const modifie = await config(addService, LSPD, { tag: 'PD' });
+  assert.deepEqual([modifie.created.length, modifie.saved, modifie.tag], [0, '100', 'PD']);
+  for (const tag of ['[PD]', 'LSPDX', 'P D']) {
+    const refuse = await config(addService, role('40', 'Sheriff', 5), { tag });
+    assert.deepEqual([refuse.created.length, refuse.saved, refuse.tag], [0, undefined, undefined]);
+  }
 });
 
 test('/config service ajouter : refus sans enregistrer', async () => {
@@ -234,6 +248,19 @@ test('/config service retirer : oublie le service et ses directeurs', async () =
   assert.equal(r.saved, undefined);
   assert.equal(isDir(LSPD, '2'), false);
   assert.ok(settings.has(serviceSettingKey(PBPD.id)));
+});
+
+test('pseudo : tag du service le plus haut, seulement si le membre en fait partie', () => {
+  const guild = setup();
+  const nick = (roles: FakeRole[]) =>
+    expectedNickname({ guild, roles: { cache: byId(roles) } } as never, { prenom: 'Jean', nom: 'Dupont' } as never);
+  assert.equal(nick([LSPD]), '[LSPD] Jean Dupont');
+  assert.equal(nick([LSPD, PBPD]), '[PBPD] Jean Dupont');
+  assert.equal(nick([EMS]), 'Jean Dupont');
+  settings.set(serviceTagKey(LSPD.id), 'POL');
+  assert.equal(nick([LSPD]), '[POL] Jean Dupont');
+  assert.equal(defaultServiceTag('🚓 LSPD'), 'LSPD');
+  assert.equal(defaultServiceTag('Sheriff'), 'Sher');
 });
 
 test('définitions des commandes valides', () => {

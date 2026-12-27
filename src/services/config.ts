@@ -5,9 +5,10 @@
 import { ChannelType, MessageFlags, PermissionFlagsBits, type ChatInputCommandInteraction, type Guild, type Role } from 'discord.js';
 import { gradeRoleIds } from '../config/grades.js';
 import { AUTO_TRIGGERS, ROLE_KEYS } from '../config/keys.js';
-import { isServiceRole, removeService, saveService, serviceChannelId } from '../config/services.js';
+import { isServiceRole, removeService, saveService, serviceChannelId, serviceTag, setServiceTag } from '../config/services.js';
 import { autoRoleIds, channelId, roleId } from '../config/settings.js';
 import { describeApiError } from '../lib/members.js';
+import { MAX_SERVICE_TAG_LENGTH, isValidServiceTag } from '../lib/names.js';
 import { LogColor, sendLog } from '../logs/index.js';
 
 /** Permissions trop larges pour un rôle distribué par des membres extérieurs à la direction. */
@@ -44,8 +45,23 @@ export async function addService(interaction: ChatInputCommandInteraction<'cache
   const categoryId = channelId('services_categorie');
   const directionId = roleId('direction');
   const existing = serviceChannelId(role.id);
+  const tag = interaction.options.getString('tag')?.trim() || null;
 
   let problem = whyNotServiceRole(guild, role);
+  if (tag && !isValidServiceTag(tag)) {
+    problem ??= `Le tag doit faire ${MAX_SERVICE_TAG_LENGTH} caractères maximum, lettres et chiffres uniquement (les crochets sont ajoutés par le bot).`;
+  }
+  // Service déjà en place : la commande sert seulement à changer le tag.
+  if (!problem && tag && existing && guild.channels.cache.has(existing)) {
+    await setServiceTag(role.id, tag, interaction.user.id);
+    await interaction.reply({
+      content: `✅ Tag de ${role} : **${serviceTag(role)}**\nPour l’appliquer aux membres actuels : \`/fiche resynchroniser\`.`,
+      flags: MessageFlags.Ephemeral,
+      allowedMentions: { parse: [] },
+    });
+    await sendLog(guild, { title: '⚙️ Tag de service modifié', description: `${role} → **${serviceTag(role)}**`, color: LogColor.neutral, actor: interaction.user });
+    return;
+  }
   if (!directionId || !guild.roles.cache.has(directionId)) {
     problem ??= 'Le rôle Direction n’est pas configuré : `/config role cle:Direction role:@…` d’abord.';
   }
@@ -53,7 +69,7 @@ export async function addService(interaction: ChatInputCommandInteraction<'cache
     problem ??= 'La catégorie des services n’est pas configurée (ou a été supprimée) : `/config salon cle:Catégorie des salons de service salon:…` d’abord.';
   }
   // Relancer la commande ne recrée le salon que s'il a été supprimé.
-  if (existing && guild.channels.cache.has(existing)) problem ??= `${role} est déjà un service, avec le salon <#${existing}>.`;
+  if (existing && guild.channels.cache.has(existing)) problem ??= `${role} est déjà un service, avec le salon <#${existing}>. Pour changer son tag, ajoute l’option \`tag\`.`;
   if (problem) {
     await interaction.reply({ content: `❌ ${problem}`, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
     return;
@@ -85,17 +101,19 @@ export async function addService(interaction: ChatInputCommandInteraction<'cache
     return;
   }
   await saveService(role.id, channel.id, interaction.user.id);
+  if (tag) await setServiceTag(role.id, tag, interaction.user.id);
   await interaction.editReply({
     content: [
       `✅ Service ${role} enregistré, salon créé : ${channel}`,
       `🔒 Seuls ${role} et <@&${directionId}> y ont accès (les administrateurs voient toujours tout).`,
       'Pour nommer un directeur : `/service attribuer membre:@… service:… directeur:True`.',
+      `Tag des pseudos : **${serviceTag(role) ?? 'aucun'}**. Si des membres ont déjà ce rôle : \`/fiche resynchroniser\`.`,
     ].join('\n'),
     allowedMentions: { parse: [] },
   });
   await sendLog(guild, {
     title: '⚙️ Service externe ajouté',
-    description: `${role} · salon : ${channel}`,
+    description: `${role} → **${serviceTag(role) ?? 'sans tag'}** · salon : ${channel}`,
     color: LogColor.neutral,
     actor: interaction.user,
   });
@@ -108,7 +126,7 @@ export async function delService(interaction: ChatInputCommandInteraction<'cache
   if (removed) await removeService(role.id);
   await interaction.reply({
     content: removed
-      ? `✅ ${role} n’est plus un service externe et n’a plus de directeur. Les membres gardent le rôle, et <#${channel}> reste en place (supprime-le à la main si besoin).`
+      ? `✅ ${role} n’est plus un service externe et n’a plus de directeur. Les membres gardent le rôle, et <#${channel}> reste en place (supprime-le à la main si besoin). Pour enlever le tag des pseudos : \`/fiche resynchroniser\`.`
       : `ℹ️ ${role} n’était pas un service externe.`,
     flags: MessageFlags.Ephemeral,
     allowedMentions: { parse: [] },

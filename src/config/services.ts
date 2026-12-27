@@ -5,7 +5,8 @@
  */
 import type { Guild, GuildMember, Role } from 'discord.js';
 import { isDirection } from '../lib/members.js';
-import { SERVICE_DIRECTOR_PREFIX, SERVICE_PREFIX, serviceDirectorKey, serviceSettingKey } from './keys.js';
+import { defaultServiceTag } from '../lib/names.js';
+import { SERVICE_DIRECTOR_PREFIX, SERVICE_PREFIX, serviceDirectorKey, serviceSettingKey, serviceTagKey } from './keys.js';
 import { allSettings, deleteSetting, getSetting, setSetting } from './settings.js';
 
 export interface Service {
@@ -27,6 +28,7 @@ export async function saveService(roleId: string, channelId: string, by: string)
 /** Oublie le service et ses directeurs (les rôles et le salon Discord ne sont pas modifiés). */
 export async function removeService(roleId: string): Promise<void> {
   await deleteSetting(serviceSettingKey(roleId));
+  await deleteSetting(serviceTagKey(roleId));
   for (const key of keysWith(serviceDirectorKey(roleId, ''))) await deleteSetting(key);
 }
 
@@ -38,6 +40,24 @@ export function guildServices(guild: Guild): Service[] {
       return role ? [{ role, channelId: getSetting(key)! }] : [];
     })
     .sort((a, b) => a.role.name.localeCompare(b.role.name, 'fr'));
+}
+
+export async function setServiceTag(roleId: string, tag: string, by: string): Promise<void> {
+  await setSetting(serviceTagKey(roleId), tag, by);
+}
+
+/** Tag du service avec ses crochets (« [LSPD] ») : celui choisi dans /config service, sinon tiré du nom du rôle. */
+export function serviceTag(role: Role): string | null {
+  const tag = getSetting(serviceTagKey(role.id)) ?? defaultServiceTag(role.name);
+  return tag ? `[${tag}]` : null;
+}
+
+/** Tag « [LSPD] » du membre : celui de son service dont le rôle est le plus haut, ou null. */
+export function memberServiceTag(member: GuildMember): string | null {
+  const [top] = guildServices(member.guild)
+    .filter((s) => member.roles.cache.has(s.role.id))
+    .sort((a, b) => b.role.position - a.role.position);
+  return top ? serviceTag(top.role) : null;
 }
 
 /** Directeur = statut enregistré ET rôle du service toujours présent. */

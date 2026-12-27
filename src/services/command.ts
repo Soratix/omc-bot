@@ -8,7 +8,8 @@
  *
  * L'option « directeur » (direction uniquement) nomme ou retire un directeur, y compris pour un membre déjà
  * dans le service. C'est un statut du bot, pas un rôle Discord. Un directeur ne peut pas exclure un directeur.
- * Un service n'est pas un grade : ni préfixe, ni rôle EMS, ni dossier.
+ * Un service n'est pas un grade : ni rôle EMS, ni dossier. Le tag du pseudo (« [LSPD] Prénom Nom ») suit le rôle
+ * automatiquement (verification/events.ts) ; un grade EMS garde la priorité.
  */
 import {
   InteractionContextType,
@@ -22,6 +23,7 @@ import { canManageService, guildServices, isServiceDirector, setServiceDirector,
 import type { Command } from '../core/types.js';
 import { changeRoleById, isDirection } from '../lib/members.js';
 import { LogColor, sendLog } from '../logs/index.js';
+import { getFiche } from '../verification/fiches.js';
 import { forbiddenPermission } from './config.js';
 
 const serviceOption = (o: SlashCommandStringOption) =>
@@ -132,7 +134,8 @@ async function assign(interaction: ChatInputCommandInteraction<'cached'>, { role
   }
   await setServiceDirector(role.id, target.id, director === true, interaction.user.id);
   const title = joining ? `Service attribué${director ? ' (directeur)' : ''}` : director ? 'Directeur de service nommé' : 'Directeur de service retiré';
-  await done(interaction, title, role.name, target, joining || director === true);
+  const note = joining && !(await getFiche(target.id)) ? '\nℹ️ Pas encore de fiche RP : le tag sera ajouté à son pseudo quand il l’aura créée.' : '';
+  await done(interaction, title, role.name, target, joining || director === true, note);
 }
 
 async function remove(interaction: ChatInputCommandInteraction<'cached'>, { role }: Service, target: GuildMember) {
@@ -159,9 +162,9 @@ function auditReason(interaction: ChatInputCommandInteraction<'cached'>, title: 
 }
 
 /** Confirmation à l'auteur + logs. */
-async function done(interaction: ChatInputCommandInteraction<'cached'>, title: string, service: string, target: GuildMember, positive: boolean) {
+async function done(interaction: ChatInputCommandInteraction<'cached'>, title: string, service: string, target: GuildMember, positive: boolean, note = '') {
   const reason = getReason(interaction);
-  await interaction.editReply({ content: `✅ ${title} : ${target} · **${service}**`, allowedMentions: { parse: [] } });
+  await interaction.editReply({ content: `✅ ${title} : ${target} · **${service}**${note}`, allowedMentions: { parse: [] } });
   await sendLog(interaction.guild, {
     title: `🚓 ${title}`,
     color: positive ? LogColor.info : LogColor.warning,
