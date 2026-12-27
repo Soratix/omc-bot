@@ -258,6 +258,20 @@ Réservé aux **administrateurs** du serveur (permission Administrateur) ; la co
 
 ## 7. Mise à jour
 
+**Automatique** : à installer une seule fois sur le VPS.
+
+```bash
+cd /opt/omc-bot && git pull --ff-only && sh scripts/deploy-auto.sh installer
+```
+
+Le VPS vérifie ensuite GitHub chaque minute : tout commit poussé sur `main` est construit et mis en ligne.
+Si la construction échoue, l’ancienne version continue de tourner. Journal : `/opt/omc-bot/deploy.log`.
+Pour arrêter : `sh scripts/deploy-auto.sh desinstaller`.
+
+> Toute personne qui peut pousser sur `main` peut donc mettre du code en ligne sur le VPS.
+
+**À la main** :
+
 ```bash
 cd /opt/omc-bot
 git pull
