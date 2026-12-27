@@ -8,6 +8,7 @@ import { loadGrades } from './config/grades.js';
 import { loadSettings } from './config/settings.js';
 import { pruneServiceDirectors } from './config/services.js';
 import { commands, handleInteraction } from './core/interactions.js';
+import { schedulePresenceUpdate, startPresence } from './core/presence.js';
 import { closeDatabase, initDatabase } from './db/index.js';
 import { env } from './env.js';
 import { logger } from './logger.js';
@@ -53,6 +54,7 @@ client.once(Events.ClientReady, async (c) => {
   await guild.members.fetch();
   // Rattrape les départs et retraits de rôle survenus pendant l’arrêt du bot.
   await pruneServiceDirectors(guild);
+  startPresence(c);
   jobs = startAbsenceScheduler(c);
 });
 
@@ -60,6 +62,9 @@ client.on(Events.InteractionCreate, (interaction) => void handleInteraction(inte
 client.on(Events.GuildMemberAdd, (member) => void onMemberJoin(member).catch((err) => logger.error('guildMemberAdd', err)));
 client.on(Events.GuildMemberRemove, (member) => void onMemberLeave(member).catch((err) => logger.error('guildMemberRemove', err)));
 client.on(Events.GuildMemberUpdate, (oldM, newM) => void onMemberUpdate(oldM, newM).catch((err) => logger.error('guildMemberUpdate', err)));
+// Effectif EMS affiché dans le statut du bot.
+client.on(Events.GuildMemberRemove, () => schedulePresenceUpdate(client));
+client.on(Events.GuildMemberUpdate, () => schedulePresenceUpdate(client));
 client.on(Events.ChannelDelete, (channel) => void onChannelDelete(channel).catch((err) => logger.error('channelDelete', err)));
 client.on(Events.Error, (err) => logger.error('Erreur du client Discord', err));
 client.on(Events.Warn, (msg) => logger.warn(msg));

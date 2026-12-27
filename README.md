@@ -187,6 +187,11 @@ Réservé aux **administrateurs** du serveur (permission Administrateur) ; la co
   (c’est le grade le plus haut qui compte), mais le dossier ne saura pas qui a fait le changement.
 - Un membre qui revient sur le serveur retrouve son ancienne fiche pré-remplie.
 
+### Statut du bot
+
+- Sous le pseudo du bot : « 🩺 Effectif EMS : 12 », le nombre de membres ayant le rôle *Personnel* (EMS), absents compris.
+  Mis à jour quelques secondes après chaque changement.
+
 ### Dossiers du personnel
 
 - Quand un membre reçoit le rôle **EMS** (à la main, ou automatiquement avec un grade), le bot crée un post
